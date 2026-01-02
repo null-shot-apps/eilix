@@ -32,9 +32,9 @@ export default function Landing() {
         body: JSON.stringify({ topic: input })
       });
       
-      const data = await response.json();
+      const data = await response.json() as { tweet?: string };
       setOutput(data.tweet || 'Error generating tweet');
-    } catch (error) {
+    } catch {
       setOutput('Failed to generate tweet. Please try again.');
     } finally {
       setIsLoading(false);
@@ -48,8 +48,8 @@ export default function Landing() {
       await navigator.clipboard.writeText(output);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch (error) {
-      console.error('Failed to copy:', error);
+    } catch (err: unknown) {
+      console.error('Failed to copy:', err);
     }
   };
 
@@ -66,7 +66,7 @@ export default function Landing() {
             EILIX
           </h1>
           <p className="text-gray-600 text-sm md:text-base">
-            Explain It Like I'm From X (Twitter)
+            Explain It Like I&apos;m From X (Twitter)
           </p>
         </div>
 
@@ -135,4 +135,3 @@ export default function Landing() {
     </div>
   );
 }
-

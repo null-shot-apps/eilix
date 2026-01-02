@@ -16,9 +16,22 @@ Rules:
 
 Output ONLY the tweet text. No labels, no "Tweet:", just the tweet itself.`;
 
+interface RequestBody {
+  topic: string;
+}
+
+interface OpenAIResponse {
+  choices: Array<{
+    message: {
+      content: string;
+    };
+  }>;
+}
+
 export async function POST(request: NextRequest) {
   try {
-    const { topic } = await request.json();
+    const body = await request.json() as RequestBody;
+    const { topic } = body;
 
     if (!topic || typeof topic !== 'string') {
       return NextResponse.json(
@@ -62,11 +75,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const data = await response.json();
+    const data = await response.json() as OpenAIResponse;
     const tweet = data.choices[0]?.message?.content?.trim() || 'Failed to generate tweet';
 
     return NextResponse.json({ tweet });
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Error:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
@@ -74,4 +87,3 @@ export async function POST(request: NextRequest) {
     );
   }
 }
-
