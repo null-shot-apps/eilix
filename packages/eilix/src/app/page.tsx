@@ -1,84 +1,138 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
-const slogans = [
-  "Turn chats into apps",
-  "Prompt. Ship. Repeat.",
-  "Build anything from a chat",
-  "Ideas → Apps, instantly",
-  "From zero to MVP in minutes",
-  "Your cofounder in the command line",
-  "Draft, iterate, deploy",
-  "Ship faster than you can type",
-  "Design in text, deliver in code",
-  "Dream it. Prompt it. Run it.",
-  "Chat-native app building",
-  "From prompt to product",
-  "One prompt, infinite apps",
-  "Stop scaffolding. Start shipping.",
-  "Prototype at the speed of thought",
-  "Make conversations executable"
+const examples = [
+  'Fuel subsidy',
+  'Dating in Lagos',
+  'NYSC',
+  'Nigerian banks',
+  'Crypto Twitter'
 ];
 
 export default function Landing() {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [isVisible, setIsVisible] = useState(true);
+  const [input, setInput] = useState('');
+  const [output, setOutput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setIsVisible(false);
-      setTimeout(() => {
-        setCurrentIndex((prev) => (prev + 1) % slogans.length);
-        setIsVisible(true);
-      }, 400);
-    }, 2800);
+  const charCount = input.length;
+  const maxChars = 500;
 
-    return () => clearInterval(interval);
-  }, []);
+  const handleGenerate = async () => {
+    if (!input.trim() || isLoading) return;
+    
+    setIsLoading(true);
+    setOutput('');
+    
+    try {
+      const response = await fetch('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ topic: input })
+      });
+      
+      const data = await response.json();
+      setOutput(data.tweet || 'Error generating tweet');
+    } catch (error) {
+      setOutput('Failed to generate tweet. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleCopy = async () => {
+    if (!output) return;
+    
+    try {
+      await navigator.clipboard.writeText(output);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      console.error('Failed to copy:', error);
+    }
+  };
+
+  const handleExampleClick = (example: string) => {
+    setInput(`Explain ${example} like I'm from X…`);
+  };
 
   return (
-    <div className="relative h-[100dvh] w-full overflow-hidden bg-black text-white">
-      {/* Enhanced animated aurora background layers */}
-      <div className="absolute inset-0 bg-aurora-layer-1" />
-      <div className="absolute inset-0 bg-aurora-layer-2" />
-      <div className="absolute inset-0 bg-aurora-layer-3" />
-      
-      {/* Floating particles overlay */}
-      <div className="absolute inset-0 bg-particles" />
-      
-      {/* Main content - centered */}
-      <main className="relative z-10 h-full flex flex-col items-center justify-center px-6">
-        <h1 className="text-center text-[clamp(28px,6vw,64px)] font-medium tracking-tight mb-4">
-          Turn Chats into Apps
-        </h1>
-        
-        {/* Rotating slogans */}
-        <div className="mt-4 h-8 md:h-10 overflow-hidden flex items-center justify-center">
-          <span
-            className={`inline-block text-center text-[clamp(18px,3vw,32px)] font-light transition-all duration-[400ms] ease-in-out ${
-              isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2'
-            }`}
-          >
-            {slogans[currentIndex]}
-          </span>
+    <div className="min-h-[100dvh] w-full bg-white text-black flex items-center justify-center p-6">
+      <main className="w-full max-w-2xl space-y-8">
+        {/* Header */}
+        <div className="text-center space-y-2">
+          <h1 className="text-4xl md:text-5xl font-bold tracking-tight">
+            EILIX
+          </h1>
+          <p className="text-gray-600 text-sm md:text-base">
+            Explain It Like I'm From X (Twitter)
+          </p>
         </div>
+
+        {/* Examples */}
+        <div className="flex flex-wrap gap-2 justify-center">
+          {examples.map((example) => (
+            <button
+              key={example}
+              onClick={() => handleExampleClick(example)}
+              className="px-4 py-2 text-sm border border-gray-300 rounded-full hover:bg-gray-50 transition-colors"
+            >
+              {example}
+            </button>
+          ))}
+        </div>
+
+        {/* Input */}
+        <div className="space-y-2">
+          <textarea
+            value={input}
+            onChange={(e) => setInput(e.target.value.slice(0, maxChars))}
+            placeholder="Explain fuel subsidy like I'm from X…"
+            className="w-full h-32 p-4 border border-gray-300 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-black"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                handleGenerate();
+              }
+            }}
+          />
+          <div className="text-right text-sm text-gray-500">
+            {charCount}/{maxChars}
+          </div>
+        </div>
+
+        {/* Generate Button */}
+        <button
+          onClick={handleGenerate}
+          disabled={!input.trim() || isLoading}
+          className="w-full py-4 bg-black text-white rounded-lg font-medium hover:bg-gray-800 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
+        >
+          {isLoading ? 'Generating...' : 'Generate Tweet'}
+        </button>
+
+        {/* Output */}
+        {output && (
+          <div className="space-y-4">
+            <div className="p-6 border border-gray-300 rounded-lg bg-gray-50 min-h-[120px]">
+              <p className="text-base md:text-lg leading-relaxed whitespace-pre-wrap">
+                {output}
+              </p>
+            </div>
+            
+            <button
+              onClick={handleCopy}
+              className="w-full py-4 bg-black text-white rounded-lg font-medium hover:bg-gray-800 transition-colors"
+            >
+              {copied ? '✓ Copied!' : 'Copy Tweet'}
+            </button>
+            
+            <p className="text-center text-sm text-gray-500">
+              Paste & post on X
+            </p>
+          </div>
+        )}
       </main>
-      
-      {/* Start Prompting arrow pointing left - bottom left */}
-      <div className="absolute left-6 md:left-8 bottom-[5%] z-20 flex items-center gap-3 arrow-point-left">
-        <div className="flex items-center gap-2 text-white/80 font-medium text-sm md:text-base">
-          <svg 
-            className="w-5 h-5 md:w-6 md:h-6 animate-bounce-horizontal" 
-            fill="none" 
-            viewBox="0 0 24 24" 
-            stroke="currentColor"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
-          <span>Start prompting</span>
-        </div>
-      </div>
     </div>
   );
 }
+
